@@ -1,5 +1,9 @@
 This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
 
+Pledge submissions can be downloaded using **Export Excel** on the entries page. The `.xlsx` download includes the current company filter and stores Entry Total Donations and the grand total as numbers formatted as USD currency. Totals are rounded to cents before summing.
+
+Run the export regression checks with `node --test tests/entryExport.test.cjs`.
+
 ## Getting Started
 
 First, run the development server:

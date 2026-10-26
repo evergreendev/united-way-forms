@@ -58,205 +58,36 @@ const EntryTable = ({entryData, companyFilterOption, showArchived}: {
     const [filteredData, setFilteredData] = useState<{ [x: string]: unknown; }[]>([]);
     const [activeFilter, setActiveFilter] = useState<string | null>(null)
 
-    // Blatant "inspiration" from https://codepen.io/Jacqueline34/pen/pyVoWr
-    const convertArrayOfObjectsToCSV = useCallback((array: any[]) => {
-        let result: string;
-        let totalIndexes = {
-            payroll: 0,
-            dollar: 0,
-            fairShare: 0,
-            check: 0,
-            billing: 0,
-            automatic: 0,
-            creditCard: 0,
-            total: 0
-        }
-        let anonymousIndex = 0;
+    const [exporting, setExporting] = useState(false);
+    const [exportError, setExportError] = useState<string | null>(null);
 
-        const columnDelimiter = ',';
-        const lineDelimiter = '\n';
-
-        const keys = Object.keys(data[0]).map((key,index) => {
-            if (key === "Number_of_Pay_Periods_Per_Year"){
-                totalIndexes.payroll = index
-                totalIndexes.total = index + 1;
-            }
-            if (key === "Dollar_A_Day"){
-                totalIndexes.dollar = index
-                totalIndexes.total = index + 1;
-            }
-            if (key === "Hourly_Rate_of_Pay"){
-                totalIndexes.fairShare = index
-                totalIndexes.total = index + 1;
-            }
-            if(key === "Check/Cash_Amount"){
-                totalIndexes.check = index
-                totalIndexes.total = index + 1;
-            }
-            if(key === "Billing_Amount"){
-                totalIndexes.billing = index
-                totalIndexes.total = index + 1;
-            }
-            if(key === "Automatic_Bank_Withdrawl_Amount"){
-                totalIndexes.automatic = index
-                totalIndexes.total = index + 1;
-            }
-            if(key === "Credit_Card_Amount"){
-                totalIndexes.creditCard = index
-                totalIndexes.total = index + 1;
-            }
-
-
-            if (key === "Donation_Community") {
-                return "Area Designation";
-            }
-
-            anonymousIndex = index+1;
-
-            return key.replaceAll("_", " ");
-
-        }).toSpliced(totalIndexes.total,0, "Entry Total Donations")
-            .toSpliced(anonymousIndex, 0, "I Wish To Remain Anonymous");
-
-
-        const keysToGetValuesFrom = Object.keys(data[0]).toSpliced(totalIndexes.total,0, "Entry_Total_Donations")
-            .toSpliced(anonymousIndex, 0, "I_Wish_To_Remain_Anonymous");
-
-        let payrollDeductionTotal = 0;
-        let dollarADayTotal = 0;
-        let fairShareTotal = 0;
-        let checkTotal = 0;
-        let billTotal = 0;
-        let automaticTotal = 0;
-        let creditCardTotal = 0;
-        let totalTotal = 0;
-
-        let currPayAmount = 0;
-
-        let currTotal = 0;
-
-
-
-        result = '';
-        result += keys.join(columnDelimiter);
-        result += lineDelimiter;
-
-        array.forEach(item => {
-            let ctr = 0;
-            currTotal = 0;
-            keysToGetValuesFrom.forEach(key => {
-                if (ctr > 0) result += columnDelimiter;
-
-                if(key === "Amount_Per_Pay_Period"){
-                    currPayAmount = item[key];
-                }
-                if (key === "Number_of_Pay_Periods_Per_Year"){
-                    payrollDeductionTotal += item[key] * currPayAmount;
-                    currTotal += item[key] * currPayAmount;
-                }
-
-                if (key === "Dollar_A_Day" && item[key]){
-                    dollarADayTotal += 365;
-                    currTotal += 365;
-                }
-                if (key === "Hourly_Rate_of_Pay"){
-                    fairShareTotal += item[key] * 12;
-                    currTotal += item[key] * 12;
-                }
-                if (key === "Check/Cash_Amount" && !isNaN(parseFloat(item[key]))){
-                    checkTotal += parseFloat(item[key]);
-                    currTotal += parseFloat(item[key]);
-                }
-                if (key === "Billing_Amount" && !isNaN(parseFloat(item[key]))){
-                    billTotal += parseFloat(item[key]);
-                    currTotal += parseFloat(item[key]);
-                }
-                if (key === "Automatic_Bank_Withdrawl_Amount" && !isNaN(parseFloat(item[key]))){
-                    automaticTotal += item[key] * 12;
-                    currTotal += item[key] * 12;
-                }
-                if (key === "Credit_Card_Amount" && !isNaN(parseFloat(item[key]))){
-                    creditCardTotal += parseFloat(item[key]);
-                    currTotal += parseFloat(item[key]);
-                }
-
-                if (key === "List_Name_In_Leadership_Directory"){
-                    result += item[key] === 1 ? "YES" : "NO";
-                } else{
-                    if (key === "Entry_Total_Donations"){
-                        result += currTotal;
-                    } else if(key === "I_Wish_To_Remain_Anonymous"){
-                        result += !item["List_Name_In_Leadership_Directory"] ? "YES" : "NO";
-                    } else{
-                        if (key === "Leadership_Directory_Name"){
-                            result += item[key] ? `"${item[key]}"` : "";
-                        } else{
-                            result += item[key] ? `"${item[key]}"` : "NO";
-                        }
-
-
-                    }
-                }
-
-                ctr++;
+    const downloadExcel = useCallback(async () => {
+        if (!filteredData.length || exporting) return;
+        setExporting(true);
+        setExportError(null);
+        try {
+            const {createEntryWorkbook} = await import("../entryExport");
+            const workbook = createEntryWorkbook(filteredData);
+            const buffer = await workbook.xlsx.writeBuffer();
+            const blob = new Blob([new Uint8Array(buffer)], {
+                type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             });
-            totalTotal += currTotal;
-            result += lineDelimiter;
-        });
-
-        result += lineDelimiter + "TOTAL:";
-
-        for(let i = 0; i < totalIndexes.total; i++){
-            result += columnDelimiter;
-            if (i+1 === totalIndexes.payroll){
-                result += payrollDeductionTotal;
-            }
-            if (i+1 === totalIndexes.dollar){
-                result += dollarADayTotal;
-            }
-            if (i+1 === totalIndexes.fairShare){
-                result += fairShareTotal;
-            }
-            if(i+1 === totalIndexes.check){
-                result += checkTotal;
-            }
-            if(i+1 === totalIndexes.automatic){
-                result += automaticTotal;
-            }
-            if(i+1 === totalIndexes.creditCard){
-                result += creditCardTotal;
-            }
-            if (i+1 === totalIndexes.billing){
-                result += billTotal;
-            }
-            if(i+1 === totalIndexes.total){
-                result += totalTotal;
-            }
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            const companyName = activeFilter ? `-${filteredData[0].Company_Name}` : "";
+            link.href = url;
+            link.download = `${new Date().toISOString().split("T")[0]}-uwbh-pledges${companyName}.xlsx`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (error) {
+            console.error("Unable to export pledges", error);
+            setExportError("Unable to export pledges. Please try again.");
+        } finally {
+            setExporting(false);
         }
-
-        return result;
-    }, [data]);
-
-// Blatant "inspiration" from https://codepen.io/Jacqueline34/pen/pyVoWr
-    const downloadCSV = useCallback((array: any) => {
-        const link = document.createElement('a');
-        let csv = convertArrayOfObjectsToCSV(array);
-        if (csv == null) return;
-        let yourDate = new Date()
-        const filename = `${yourDate.toISOString().split('T')[0]}-uwbh-pledges${activeFilter ? "-" + filteredData[0].Company_Name : ""}.csv`;
-
-        if (!csv.match(/^data:text\/csv/i)) {
-            csv = `data:text/csv;charset=utf-8,${csv}`;
-        }
-
-        link.setAttribute('href', encodeURI(csv).replaceAll("#",'%23'));
-        link.setAttribute('download', filename);
-        link.click();
-    }, [activeFilter, convertArrayOfObjectsToCSV, filteredData]);
-
-
-    const Export = ({onExport}: any) => <button className="bg-blue-900 text-white py-2 px-4"
-                                                onClick={e => onExport()}>Export</button>;
+    }, [activeFilter, exporting, filteredData]);
 
     const handleArchivedVisibilityChange = useCallback(() => {
         const params = new URLSearchParams(searchParams.toString());
@@ -279,8 +110,12 @@ const EntryTable = ({entryData, companyFilterOption, showArchived}: {
             />
             Show archived
         </label>
-        <Export onExport={() => downloadCSV(filteredData)}/>
-    </div>, [filteredData, downloadCSV, handleArchivedVisibilityChange, showArchived]);
+        <button className="bg-blue-900 text-white py-2 px-4 disabled:opacity-50"
+                disabled={exporting || !filteredData.length} onClick={downloadExcel}>
+            {exporting ? "Exporting..." : "Export Excel"}
+        </button>
+        {exportError && <span role="alert" className="text-red-600 text-sm">{exportError}</span>}
+    </div>, [filteredData, downloadExcel, exporting, exportError, handleArchivedVisibilityChange, showArchived]);
 
     useEffect(() => {
         if (activeFilter === null || activeFilter === "") {
@@ -323,7 +158,7 @@ const EntryTable = ({entryData, companyFilterOption, showArchived}: {
 
     entryData.forEach((row) => {
 
-        for (const [key, value] of Object.entries(row)) {
+        for (const key of Object.keys(row)) {
             if (seenKeys.has(key) || key == "id") continue;
 
             if (key === "archived") {
