@@ -3,7 +3,11 @@ import * as nodeMailer from "nodemailer";
 import {generateUserTokenURL, getCompany, getUserByEmail} from "@/app/db";
 import {EntryDTO, UserDTO} from "@/app/admin/users/types";
 
-const adminMail = "noreply@unitedway.egmrc.com"
+function getSender() {
+    const sender = process.env.EMAIL_FROM?.trim();
+    if (!sender) throw new Error("EMAIL_FROM is required to send email");
+    return sender;
+}
 
 
 const transporter = nodeMailer.createTransport({
@@ -38,6 +42,7 @@ export const sendResetPasswordLink = async (prevState: any, formData: FormData) 
     console.log(tokenUrl);
 
     try {
+        const adminMail = getSender();
         await transporter.sendMail({
             from: adminMail,
             to: email as string,
@@ -98,6 +103,7 @@ export const sendFormSubmissionEmail = async (user: UserDTO, formEntry: EntryDTO
 
     try {
 
+        const adminMail = getSender();
         await transporter.sendMail({
             from: adminMail,
             to: user.email as string,
@@ -145,6 +151,7 @@ export const sendNewUserEmail = async (user: UserDTO) => {
     if (!tokenUrl) return {error: "Invalid User", msg: ""}
 
     try {
+        const adminMail = getSender();
         await transporter.sendMail({
             from: adminMail,
             to: user.email as string,
