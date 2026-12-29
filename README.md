@@ -8,7 +8,7 @@ This Next.js 14 application serves pledge forms and manages submissions. It requ
 2. Copy `.env.example` to `.env.local` for local development. In production, supply the same variables through the hosting environment at build and runtime. Keep credentials and database dumps outside Git and the source ZIP.
 3. Set `NEXTAUTH_URL` to the public origin (for example, `https://pledge.example.org`). Generate `NEXTAUTH_SECRET` once per environment with `openssl rand -base64 32` and share it across instances. Changing it invalidates existing sessions.
 4. Set the MySQL host, numeric port, database name, application user and password. The pool defaults to 10 connections per process.
-5. Configure SMTP for invitations, password resets and submission emails. Before building, change `adminMail` in [app/services/aws-ses.ts](app/services/aws-ses.ts) from `noreply@unitedway.egmrc.com` to a sender authorized by the new provider. This sets From and Reply-To. The SMTP variables only configure the transport.
+5. Configure SMTP for invitations, password resets and submission emails. Set `EMAIL_FROM` to a sender address authorized by your SMTP provider. The app uses this address for both From and Reply-To. Set it before deploying and restart the Node.js process after changing it.
 
 ## Prepare MySQL
 
